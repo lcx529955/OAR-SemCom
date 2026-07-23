@@ -1,0 +1,67 @@
+# =============================================================================
+# COMM: 通信模式训练配置 (JSCC Warmup)
+# =============================================================================
+# 目的: 训练信道编解码模块 (AdaptiveJSCC) + 三个Heads域适应
+# 适用场景: 在CV训练完成后，添加通信信道模块
+# 前置条件: 需要 cv_lora 或 cv_joint 阶段训练好的 checkpoint
+# =============================================================================
+
+# 基本设置
+mode: comm
+description: "通信模式JSCC训练: 训练信道模块，Heads低学习率域适应"
+
+# 训练参数
+training:
+  num_epochs: 20
+  batch_size: 32
+  lr: 0.0001                    # 1e-4 (JSCC 模块的学习率)
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  head_lr_scale: 0.1            # Heads 用 1/10 学习率 (域适应)
+  task_loss_weight: 0.1         # task_loss 权重，避免过大
+
+# 训练阶段
+stage:
+  training_stage: all
+  comm_training_stage: jscc_warmup  # JSCC 预热阶段
+
+# 通信信道参数
+channel:
+  snr_db: 20.0                  # 默认 SNR (fixed 模式时使用)
+  snr_mode: random              # random 或 fixed
+  snr_min: 0.0                  # 随机 SNR 最小值
+  snr_max: 20.0                 # 随机 SNR 最大值
+  bandwidth_mode: random        # random, low, mid, high
+  bandwidth_weights: null       # [low_w, mid_w, high_w]，null 表示均匀
+  disable_noise: false          # 是否关闭噪声 (调试用)
+  channel_type: awgn            # awgn / rayleigh / rician / random(衰落鲁棒训练,每batch三选一)
+  rician_k: 2.0                 # Rician K 因子 (仅 channel_type=rician 时生效)
+  fading_block_len: 0           # 衰落块长度(符号数): 0=块衰落(每样本一个h), 1=快衰落
+
+# LoRA 设置 (保持之前训练的 LoRA)
+lora:
+  use_lora: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_training_stage: finetune  # 冻结 backbone
+  lora_task_sampling: random     # comm 模式下随机采样
+  lora_task_weights: null
+
+# 损失权重
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 1000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32                # 信道压缩维度
+  freeze_img_backbone: false    # LoRA 控制冻结
+
+# 检查点 (需要从 CV 阶段加载)
+checkpoint:
+  resume: checkpoints/20260203-1350_comm/comm_size640_lr0.0001_bs32_snr20.0_jscc_warmup_lora8_finetune_best_model.pt  # 根据实际路径修改
+  auto_resume: false

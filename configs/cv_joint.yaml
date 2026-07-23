@@ -1,0 +1,53 @@
+# =============================================================================
+# CV-Joint: 联合微调配置
+# =============================================================================
+# 目的: 解冻所有权重，极低学习率精细调整
+# 适用场景: 最后阶段，在LoRA微调基础上进一步提升
+# 前置条件: 需要 cv_lora 阶段训练好的 checkpoint
+# =============================================================================
+
+# 基本设置
+mode: cv
+description: "CV模式联合微调: 解冻所有权重，极低学习率精调"
+
+# 训练参数
+training:
+  num_epochs: 10
+  batch_size: 32                # 较小 batch 防止震荡
+  lr: 0.00002                   # 2e-5，极低学习率
+  weight_decay: 0.00001         # 小 weight decay
+  grad_clip: 1.0                # 严格梯度裁剪
+  obj_head_lr_scale: 0.5        # object head 用 1/2 学习率
+
+# 训练阶段
+stage:
+  training_stage: all           # 训练全部
+
+# LoRA 设置
+lora:
+  use_lora: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.05            # 较低 dropout
+  lora_training_stage: joint    # 解冻原始权重，联合训练
+  lora_task_sampling: weighted
+  lora_task_weights: [0.3, 0.3, 0.4]
+
+# 损失权重
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false
+  freeze_bert_layers: 0
+
+# 检查点 (需要从 cv_lora 阶段加载)
+checkpoint:
+  resume: checkpoints/20260206-1209_cv_lora_16/cv_size640_lr0.0004_bs32_lora8_finetune_best_model.pt  # 根据实际路径修改
+  auto_resume: false

@@ -1,0 +1,43 @@
+# =============================================================================
+# E3 (rebuttal): 塌方版 Share Fusion = 主模型禁用 LoRA, 三任务联合训练
+# =============================================================================
+# 目的: 复现论文 Table 3 的 Share Fusion / w/o LoRA 行 —— 单一共享 fusion 处理
+#       obj/attr/rel 三任务, 无任务特定 LoRA 解耦。预期 attr/rel 性能被压制
+#       (论文: object 主导共享表征, 饿死 attr/rel; rel mR@50 比 CSD 低 29.0)。
+# 用途: 记录三任务性能曲线 + 训练后在冻结共享表征上做 linear probing,
+#       证明"object 信息主导共享表征"机制, 回应 3zjH-Q3。
+# =============================================================================
+
+mode: cv
+description: "E3 Share Fusion (w/o LoRA) 三任务联合训练, 复现塌方"
+
+training:
+  num_epochs: 20
+  batch_size: 16
+  lr: 0.0002                    # 正常 lr (从 cv_backbone 起点训三任务, 非精调)
+  weight_decay: 0.00001
+  grad_clip: 1.0
+
+stage:
+  training_stage: all           # 三任务全部 (obj+attr+rel)
+
+# 关键: 不使用 LoRA -> 单一共享 fusion = Share Fusion
+lora:
+  use_lora: false
+
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false
+  freeze_bert_layers: 0
+
+# 从 cv_backbone (object_only 已训) 起点, 联合训三任务
+checkpoint:
+  resume: checkpoints/20260319-2252_cv_backbone_8gpu/cv_size640_lr0.0008_bs16_best_model.pt
+  auto_resume: false

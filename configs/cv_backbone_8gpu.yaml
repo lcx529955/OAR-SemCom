@@ -1,0 +1,48 @@
+# =============================================================================
+# CV-Backbone: 8卡 A800 分布式训练配置
+# =============================================================================
+# 目的: 8卡并行训练 backbone + object head
+# 等效 batch size: 16 × 8 = 128
+# LR 缩放: 0.0002 × 4 = 0.0008 (保守线性缩放)
+# =============================================================================
+
+# 基本设置
+mode: cv
+description: "CV模式基础训练 (8卡DDP): 训练backbone + object head"
+
+# 训练参数
+training:
+  num_epochs: 30
+  batch_size: 16                # per-GPU batch size, 等效 128
+  lr: 0.0008                    # 线性缩放 ×4 (保守)
+  weight_decay: 0.0001
+  grad_clip: 5.0
+
+# 训练阶段
+stage:
+  training_stage: object_only
+
+# LoRA 设置
+lora:
+  use_lora: false
+
+# 损失权重
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  img_backbone: swin_t
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false
+  freeze_bert_layers: 0
+  text_drop_prob: 0.5
+
+# 检查点
+checkpoint:
+  resume: false
+  auto_resume: false

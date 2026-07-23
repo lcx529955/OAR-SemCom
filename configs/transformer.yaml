@@ -1,0 +1,88 @@
+# Transformer Configuration: Transformer-based Fusion
+
+model:
+  name: 'transformer_fusion'
+  fusion_type: 'transformer'
+  d_z: 128  # Larger semantic dimension for better performance
+  
+  # Image encoder (same as baseline)
+  img_encoder:
+    backbone: 'resnet50'
+    pretrained: true
+    roi_size: 7
+    d_out: 1024
+    freeze_layers: 100
+  
+  # Text encoder (same as baseline)
+  text_encoder:
+    model_name: 'prajjwal1/bert-tiny'
+    d_out: 768
+    freeze_layers: 0
+  
+  # Audio encoder (same as baseline)
+  audio_encoder:
+    n_mels: 128
+    sample_rate: 16000
+    d_out: 512
+  
+  # Transformer fusion
+  fusion:
+    d_model: 512
+    n_heads: 8
+    n_layers: 6
+    dropout: 0.1
+    use_pos_embed: true
+    use_modal_embed: true
+  
+  # Semantic compression
+  compressor:
+    pooling: 'attention'  # Attention-based pooling for better compression
+  
+  # Semantic decoder
+  decoder:
+    max_objs: 50
+    d_out: 512
+  
+  # Prediction heads
+  heads:
+    dropout: 0.1
+
+# Training (similar to baseline but may need different hyperparameters)
+training:
+  stage1:
+    epochs: 50
+    batch_size: 24  # Smaller batch due to transformer
+    lr: 1e-4
+    weight_decay: 1e-5
+    grad_clip: 1.0
+    warmup_epochs: 5
+    
+  stage2:
+    epochs: 30
+    batch_size: 24
+    lr: 5e-6  # Lower lr for transformer
+    weight_decay: 1e-5
+    grad_clip: 1.0
+    snr_min: 0
+    snr_max: 20
+    snr_schedule: 'curriculum'  # Use curriculum for transformer
+
+loss:
+  lambda_obj: 1.0
+  lambda_rel: 1.0
+  lambda_attr: 0.0
+
+data:
+  num_workers: 4
+  shuffle_train: true
+  shuffle_val: false
+
+logging:
+  log_interval: 10
+  eval_interval: 1
+  save_interval: 5
+  tensorboard: true
+
+checkpoint:
+  save_dir: 'checkpoints/transformer'
+  resume: null

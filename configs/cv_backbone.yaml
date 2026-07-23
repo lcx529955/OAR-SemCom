@@ -1,0 +1,48 @@
+# =============================================================================
+# CV-Backbone: 基础训练配置
+# =============================================================================
+# 目的: 从头训练 backbone + object head，不使用 LoRA
+# 适用场景: 第一阶段训练，获取基础特征提取能力
+# =============================================================================
+
+# 基本设置
+mode: cv
+description: "CV模式基础训练: 训练backbone + object head"
+
+# 训练参数
+training:
+  num_epochs: 30
+  batch_size: 32
+  lr: 0.0004                    # 4e-4
+  weight_decay: 0.0001
+  grad_clip: 5.0
+
+# 训练阶段
+stage:
+  training_stage: object_only   # 仅训练 object head
+  # 注: object_only 会冻结 attribute 和 relation heads
+
+# LoRA 设置
+lora:
+  use_lora: false               # 不使用 LoRA
+
+# 损失权重 (object_only 阶段只有 obj 有效)
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  img_backbone: swin_t          # 图像骨干网络: swin_t 或 resnet50
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false    # 不冻结 backbone
+  freeze_bert_layers: 0
+  text_drop_prob: 0.5           # Text Modality Dropout 概率 (0.0-1.0)，推荐 0.3~0.5
+
+# 检查点 (首次训练无需 resume)
+checkpoint:
+  resume: null
+  auto_resume: false

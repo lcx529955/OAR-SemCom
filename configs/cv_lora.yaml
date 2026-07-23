@@ -1,0 +1,53 @@
+# =============================================================================
+# CV-LoRA: LoRA微调配置
+# =============================================================================
+# 目的: 冻结 backbone，使用 LoRA 适配器微调
+# 适用场景: 在预训练基础上，高效微调三个任务头
+# 前置条件: 需要 cv_backbone 阶段训练好的 checkpoint
+# =============================================================================
+
+# 基本设置
+mode: cv
+description: "CV模式LoRA微调: 冻结backbone，训练LoRA + 三个heads"
+
+# 训练参数
+training:
+  num_epochs: 20
+  batch_size: 16
+  lr: 0.0002                    # 4e-4
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  obj_head_lr_scale: 0.1        # object head 用 1/10 学习率
+
+# 训练阶段
+stage:
+  training_stage: all           # 训练全部任务头
+
+# LoRA 设置
+lora:
+  use_lora: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_training_stage: finetune  # 冻结 backbone 原始权重
+  lora_task_sampling: weighted
+  lora_task_weights: [0.3, 0.3, 0.4]  # obj, attr, rel
+
+# 损失权重
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false    # LoRA 会自动处理冻结
+  freeze_bert_layers: 0
+
+# 检查点 (需要从 cv_backbone 阶段加载)
+checkpoint:
+  resume: checkpoints/20260206-1035_cv_backbone_32/cv_size640_lr0.0002_bs16_best_model.pt  # 根据实际路径修改
+  auto_resume: false

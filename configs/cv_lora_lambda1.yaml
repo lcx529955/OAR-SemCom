@@ -1,0 +1,44 @@
+# E3 (rebuttal) LoRA 价值对照: CSD 标准 LoRA 训练 (三流 + task-specific LoRA),
+# 唯一改动: lambda_attr 从 10000 改回正常的 1.0。
+# 目的: 验证 LoRA 是否能在"不靠巨大 lambda 补偿"的情况下让 attr/rel 不塌。
+#   对照组(无 LoRA + lambda_attr=1, img_txt_aud_collapse)预期塌方。
+#   若本组(有 LoRA + lambda_attr=1) attr 不塌 -> 证明 LoRA 用参数隔离替代了脆弱的
+#   lambda 调参, LoRA 价值坐实 (回应"手调lambda就够、LoRA没用"的担忧)。
+mode: cv
+description: "E3: LoRA finetune with NORMAL lambda_attr=1 (isolate LoRA's value)"
+
+training:
+  num_epochs: 20
+  batch_size: 16
+  lr: 0.0002
+  weight_decay: 0.0001
+  grad_clip: 5.0
+  obj_head_lr_scale: 0.1
+
+stage:
+  training_stage: all
+
+lora:
+  use_lora: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  lora_training_stage: finetune
+  lora_task_sampling: weighted
+  lora_task_weights: [0.3, 0.3, 0.4]
+
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 1.0            # 关键: 10000 -> 1.0 (与无LoRA对照组同 lambda)
+  lambda_rel: 1.0
+
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false
+  freeze_bert_layers: 0
+
+checkpoint:
+  resume: checkpoints/20260319-2252_cv_backbone_8gpu/cv_size640_lr0.0008_bs16_best_model.pt
+  auto_resume: false

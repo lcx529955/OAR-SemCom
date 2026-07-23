@@ -1,0 +1,55 @@
+# =============================================================================
+# CV-Joint: 8卡 A800 联合微调配置
+# =============================================================================
+# 目的: 解冻所有权重，极低学习率精细调整
+# 等效 batch size: 16 × 8 = 128 (与 lora_8gpu 一致)
+# LR 缩放: 0.00002 × 4 = 0.00008 (保守线性缩放)
+# 前置条件: 需要 cv_lora 阶段训练好的 checkpoint
+# =============================================================================
+
+# 基本设置
+mode: cv
+description: "CV模式联合微调 (8卡DDP): 解冻所有权重，极低学习率精调"
+
+# 训练参数
+training:
+  num_epochs: 10
+  batch_size: 16                # per-GPU batch size, 等效 128 (与 lora_8gpu 一致)
+  lr: 0.00008                   # 线性缩放 ×4
+  weight_decay: 0.00001
+  grad_clip: 1.0                # 严格梯度裁剪
+  obj_head_lr_scale: 0.5        # object head 用 1/2 学习率
+
+# 训练阶段
+stage:
+  training_stage: all
+
+# LoRA 设置
+lora:
+  use_lora: true
+  lora_rank: 8
+  lora_alpha: 16
+  lora_dropout: 0.05
+  lora_training_stage: joint    # 解冻原始权重，联合训练
+  lora_task_sampling: weighted
+  lora_task_weights: [0.3, 0.3, 0.4]
+
+# 损失权重
+loss:
+  lambda_cls: 0.1
+  lambda_attr: 10000.0
+  lambda_rel: 1.0
+
+# 模型配置
+model:
+  n_facts: 30
+  d_model: 256
+  d_compress: 32
+  freeze_img_backbone: false
+  freeze_bert_layers: 0
+  text_drop_prob: 0.5
+
+# 检查点 (需要从 cv_lora 阶段加载，请根据实际路径修改)
+checkpoint:
+  resume: checkpoints/20260320-1302_cv_lora_8gpu/cv_size640_lr0.0008_bs16_lora8_finetune_best_model.pt                 # 改为 lora checkpoint 路径，如: checkpoints/xxx/cv_xxx_lora8_finetune_best_model.pt
+  auto_resume: false
